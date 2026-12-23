@@ -1,11 +1,14 @@
-## Rehan Sanjay Venkatesan
+## Rehan Sanjay
 
-Voice AI and backend engineer. I work on the frameworks voice agents run on, and on the failures that only show up on a real phone call.
+**I find and fix the failures that make voice agents go silent, on LiveKit Agents and Pipecat.**
 
-**Thirty-six fixes merged upstream, across twelve repositories** — twelve into [`livekit/agents`](https://github.com/livekit/agents), four each into [`cosmo`](https://github.com/socratic-ai/cosmo-ai) and [`pipecat-gnani`](https://github.com/Gnani-AI-Mintlify/pipecat-gnani), four into [`pipecat`](https://github.com/pipecat-ai/pipecat), three into [`drachtio`](https://github.com/drachtio/drachtio-srf), two each into [`jambonz`](https://github.com/jambonz/jambonz-feature-server) and [`SitePing`](https://github.com/NeosiaNexus/SitePing), one each into [`pipecat-respeecher`](https://github.com/respeecher/pipecat-respeecher), [`dograh`](https://github.com/dograh-hq/dograh) and [`twenty`](https://github.com/twentyhq/twenty), and one each into the [Varis SDK](https://github.com/usevaris/sdk-ts) and [CLI](https://github.com/usevaris/cli).
+- **Fixes:** 37 merged in 12 projects, including 13 in [LiveKit Agents](https://github.com/livekit/agents) and 4 in [Pipecat](https://github.com/pipecat-ai/pipecat)
+- **Nightly checks:** which outside plugins still install and load, for [Pipecat](https://rehansanjay.github.io/pipecat-plugin-health/) and [LiveKit](https://rehansanjay.github.io/pipecat-plugin-health/livekit/)
+- **Measurements:** how long [speech-to-text](https://github.com/Rehansanjay/livekit-stt-halfopen) and [text-to-speech](https://github.com/Rehansanjay/livekit-tts-halfopen) plugins take to notice a dead connection
 
-📍 Chennai, India · Software Engineer, Voice AI
-🔗 [Portfolio](https://rehansanjay-portfolio.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/rehansanjay-venkatesan-449925285/)
+**Have a plugin or voice agent that breaks on real calls?** I take on fixed-price work: plugin fixes, new integrations and LiveKit 2.0 upgrades. My email is on this profile.
+
+Chennai, India · [Portfolio](https://rehansanjay-portfolio.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/rehansanjay-venkatesan-449925285/)
 
 ---
 
@@ -71,9 +74,11 @@ It also taught me that a released wheel answers the user's question and not the 
 
 **[livekit-stt-halfopen](https://github.com/Rehansanjay/livekit-stt-halfopen)** — how long each of the nineteen streaming STT plugins in `livekit/agents` takes to notice a websocket that went half-open: the provider vanished without a FIN or an RST, so nothing arrives and nothing fails. Three fail over in about 46 seconds. Two detect it and tell no one — one reconnects into the same dead state every 46 seconds forever, which looks healthy and leaves the caller unheard for the whole call. Eight never notice.
 
+**Update, 21 December 2026:** LiveKit fixed this in 1.8.10 with a shared check for quiet connections. I reran 13 of the plugins on 1.9.6, and all of them now raise in about 6 seconds.
+
 It overturned three of my own published claims. I had written off baseten, fireworksai and gradium as already safe because each wraps its read in `asyncio.wait_for(..., timeout=5)` — but the handler just `continue`s, so it polls rather than bounding anything, and all three sat at 75 seconds. That is what the measurement was for.
 
-**[livekit-tts-halfopen](https://github.com/Rehansanjay/livekit-tts-halfopen)** — the same question for the twenty streaming TTS plugins, where a dead socket means the agent goes mute rather than deaf, which a caller reads as a dropped line. Nine fail over inside the timeout they were given, three eventually, and seven never notice at all.
+**[livekit-tts-halfopen](https://github.com/Rehansanjay/livekit-tts-halfopen)** — the same question for the twenty streaming TTS plugins, where a dead socket means the agent goes mute rather than deaf, which a caller reads as a dropped line. Nine fail over inside the timeout they were given, three eventually, and seven never notice at all. A rerun on 1.9.6 on 21 December gave the same seven.
 
 The answer turned out to be the opposite one. I expected `heartbeat=` to decide it again and started by scanning for it — 18 of the 20 pass none. That predicts almost nothing: what separates the groups is whether a read timeout reaches `ws.receive()`. `fishaudio` has a heartbeat and no read timeout, so it takes 46.8 s where `cartesia` takes 10.0 s with no heartbeat at all. The workload is why: a quiet caller is normal for STT, so a read timeout is the wrong instrument there, while a TTS stream handed text that returns nothing is never normal. The seven that never notice are fixed in [#8035](https://github.com/livekit/agents/pull/8035).
 
